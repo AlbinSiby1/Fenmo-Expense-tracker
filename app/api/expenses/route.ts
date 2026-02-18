@@ -108,3 +108,33 @@ export async function GET(req: NextRequest) {
   return NextResponse.json({ expenses });
 }
 
+export async function DELETE(req: NextRequest) {
+  await ensureSchema();
+
+  const { searchParams } = new URL(req.url);
+  const id = searchParams.get("id");
+
+  if (!id) {
+    return NextResponse.json({ error: "Expense ID is required" }, { status: 400 });
+  }
+
+  try {
+    const result = await sql<ExpenseRow>`
+      DELETE FROM expenses
+      WHERE id = ${id}
+      RETURNING id
+    `;
+
+    if (result.rowCount === 0) {
+      return NextResponse.json({ error: "Expense not found" }, { status: 404 });
+    }
+
+    return NextResponse.json({ success: true }, { status: 200 });
+  } catch (err) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : "Failed to delete expense" },
+      { status: 500 }
+    );
+  }
+}
+
